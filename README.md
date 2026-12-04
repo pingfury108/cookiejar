@@ -8,6 +8,7 @@
 - 📝 **标准格式** - 以 `name=value; name2=value2` 格式展示
 - 🔄 **自动刷新** - 切换标签页时自动更新 Cookie 信息
 - 📋 **一键复制** - 快速复制 Cookie 字符串到剪贴板
+- 🎫 **检索台登录信息** - 在夸克检索台页面（`vt.quark.cn/blm/qk-souti-759/qk-index`）自动读取 `service_ticket`、`utdId`、`kps_wg` 并复制为 JSON
 - 🎯 **轻量简洁** - 侧边栏展示，不干扰正常浏览
 
 ## 安装
@@ -53,6 +54,8 @@ pnpm build
 - `tabs` / `activeTab` - 获取当前标签页信息
 - `<all_urls>` - 访问所有站点的 Cookie（安装时会提示）
 - `sidePanel` - 使用侧边栏面板
+- `scripting` - 在检索台页面读取登录信息
+- `clipboardWrite` - 自动复制登录信息
 
 ## 开发
 

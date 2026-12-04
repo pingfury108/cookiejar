@@ -1,5 +1,39 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { createRoot } from 'react-dom/client';
+
+// 夸克检索台：需要额外读取 service_ticket
+const QUARK_SOUTI_URL_PATTERN = /^https:\/\/vt\.quark\.cn\/blm\/qk-souti-759\/qk-index/;
+
+// 在页面主世界读取 QK_SOUTI_USER_INFO（window 优先，回退 localStorage）
+const readQuarkUserInfo = async (tabId) => {
+  const [injection] = await chrome.scripting.executeScript({
+    target: { tabId },
+    world: 'MAIN',
+    func: () => {
+      let user = window.QK_SOUTI_USER_INFO;
+      if (!user) {
+        try {
+          user = JSON.parse(localStorage.getItem('QK_SOUTI_USER_INFO') || 'null');
+        } catch {
+          user = null;
+        }
+      }
+      if (!user || !user.isLogin || !user.service_ticket) {
+        return { ok: false, error: '请先正常登录' };
+      }
+      return {
+        ok: true,
+        data: {
+          service_ticket: user.service_ticket,
+          utdId: user.utdId,
+          kps_wg: user.kps_wg
+        }
+      };
+    }
+  });
+
+  return injection?.result;
+};
 
 function App() {
   const [currentUrl, setCurrentUrl] = useState('');
@@ -7,6 +41,43 @@ function App() {
   const [cookieCount, setCookieCount] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [ticket, setTicket] = useState(null);
+  // 同一 URL 只自动覆盖一次剪贴板
+  const autoCopied = useRef(new Set());
+
+  // 读取检索台登录信息，首次进入自动复制
+  const loadTicket = async (tabId, url) => {
+    setTicket({ loading: true });
+    try {
+      const result = await readQuarkUserInfo(tabId);
+      if (!result || !result.ok) {
+        setTicket({ error: result?.error || '未读取到登录信息' });
+        return;
+      }
+      const text = JSON.stringify(result.data, null, 2);
+      if (!autoCopied.current.has(url)) {
+        try {
+          await navigator.clipboard.writeText(text);
+          autoCopied.current.add(url);
+        } catch {
+          // 剪贴板不可用时再手动复制
+        }
+      }
+      setTicket({ data: result.data, text });
+    } catch (err) {
+      setTicket({ error: err.message });
+    }
+  };
+
+  // 手动复制票据信息
+  const copyTicket = async () => {
+    if (!ticket?.text) return;
+    try {
+      await navigator.clipboard.writeText(ticket.text);
+    } catch (err) {
+      console.error('复制失败:', err);
+    }
+  };
 
   // 获取当前标签页的 Cookie
   const fetchCookies = async () => {
@@ -26,6 +97,13 @@ function App() {
       }
 
       setCurrentUrl(tab.url);
+
+      // 检索台页面：额外读取 service_ticket
+      if (QUARK_SOUTI_URL_PATTERN.test(tab.url)) {
+        loadTicket(tab.id, tab.url);
+      } else {
+        setTicket(null);
+      }
 
       // 获取该 URL 的所有 Cookie
       const cookies = await chrome.cookies.getAll({ url: tab.url });
@@ -125,7 +203,7 @@ function App() {
       )}
 
       {/* Cookie 内容区域 */}
-      <div className="flex-1 overflow-auto p-4">
+      <div className="flex-1 overflow-auto p-4 space-y-4">
         {cookieCount === 0 && !loading ? (
           <div className="text-center text-base-content/50 py-8">
             <p>该站点没有 Cookie</p>
@@ -150,6 +228,32 @@ function App() {
               >
                 复制 Cookie
               </button>
+            )}
+          </div>
+        )}
+
+        {/* 检索台票据 */}
+        {ticket && (
+          <div className="space-y-3">
+            {ticket.loading && (
+              <div className="text-xs text-base-content/50">读取中...</div>
+            )}
+
+            {ticket.error && (
+              <div className="text-xs text-warning">{ticket.error}</div>
+            )}
+
+            {ticket.data && (
+              <>
+                <textarea
+                  value={ticket.text}
+                  readOnly
+                  className="textarea textarea-bordered w-full h-28 text-xs font-mono leading-relaxed"
+                />
+                <button onClick={copyTicket} className="btn btn-sm btn-outline w-full">
+                  复制票据信息
+                </button>
+              </>
             )}
           </div>
         )}

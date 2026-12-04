@@ -1,14 +1,15 @@
 {
   "$schema": "https://json.schemastore.org/chrome-manifest.json",
   "manifest_version": 3,
-  "version": "1.0.0",
+  "version": "1.0.1",
   "name": "CookieJar",
   "description": "在侧边栏中查看当前打开站点的Cookie信息，支持实时获取和管理所有站点的Cookie数据",
   "author": "pingfury",
   "icons": {
-    "16": "icon.svg",
-    "48": "icon.svg",
-    "128": "icon.svg"
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
   },
   "permissions": [
     "contextMenus",
@@ -16,7 +17,9 @@
     "storage",
     "cookies",
     "tabs",
-    "activeTab"
+    "activeTab",
+    "scripting",
+    "clipboardWrite"
   ],
   "host_permissions": [
     "<all_urls>"
@@ -27,7 +30,10 @@
   },
   "chromium:action": {
     "default_icon": {
-      "48": "icon.svg"
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png",
+      "48": "icons/icon-48.png",
+      "128": "icons/icon-128.png"
     },
     "default_title": "打开侧边栏"
   },

@@ -3,7 +3,7 @@
   "name": "cookiejar",
   "description": "在侧边栏中查看当前打开站点的Cookie信息",
   "type": "module",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "keywords": [
     "extension",
     "browser-extension",
